@@ -43,6 +43,7 @@ import { GoogleProvider } from '@gitroom/backend/services/auth/providers/google.
 import { FarcasterProvider } from '@gitroom/backend/services/auth/providers/farcaster.provider';
 import { WalletProvider } from '@gitroom/backend/services/auth/providers/wallet.provider';
 import { OauthProvider } from '@gitroom/backend/services/auth/providers/oauth.provider';
+import { BrandProfilesModule } from '@gitroom/backend/api/brand-profiles.module';
 
 const authenticatedController = [
   UsersController,
@@ -66,7 +67,7 @@ const authenticatedController = [
   AdminController,
 ];
 @Module({
-  imports: [UploadModule],
+  imports: [UploadModule, BrandProfilesModule],
   controllers: [
     RootController,
     StripeController,
