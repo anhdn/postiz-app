@@ -78,11 +78,15 @@ export class BrandProfilesRepository {
   }
 
   async archive(organizationId: string, productId: string, profileId: string) {
-    const result = await this._prisma.brandProfile.updateMany({
-      where: { id: profileId, organizationId, productId, status: { not: BrandProfileStatus.ARCHIVED } },
-      data: { status: BrandProfileStatus.ARCHIVED, archivedAt: new Date() },
+    return this._prisma.$transaction(async (tx) => {
+      await this.requireProduct(tx, organizationId, productId);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:${productId}`}))`;
+      const result = await tx.brandProfile.updateMany({
+        where: { id: profileId, organizationId, productId, status: { not: BrandProfileStatus.ARCHIVED } },
+        data: { status: BrandProfileStatus.ARCHIVED, archivedAt: new Date() },
+      });
+      if (result.count !== 1) throw new NotFoundException('Brand profile not found');
     });
-    if (result.count !== 1) throw new NotFoundException('Brand profile not found');
   }
 
   async getApprovedCompact(organizationId: string, productId: string) {
