@@ -43,10 +43,51 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  products            Product[]
+  brandProfiles       BrandProfile[]
 
   @@index([apiKey])
   @@index([streakSince])
   @@index([paymentId])
+}
+
+enum BrandProfileStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+// Products are tenant-owned. BrandProfile deliberately carries organizationId as
+// well so the database can enforce product ownership with its compound relation.
+model Product {
+  id            String         @id @default(uuid())
+  organizationId String
+  name          String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  brandProfiles BrandProfile[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId])
+}
+
+model BrandProfile {
+  id             String             @id @default(uuid())
+  organizationId String
+  productId      String
+  version        Int
+  status         BrandProfileStatus @default(DRAFT)
+  content        Json
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  approvedAt     DateTime?
+  archivedAt     DateTime?
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  product        Product            @relation(fields: [productId, organizationId], references: [id, organizationId])
+
+  @@unique([organizationId, productId, version])
+  @@index([organizationId, productId, status])
 }
 
 model Tags {
